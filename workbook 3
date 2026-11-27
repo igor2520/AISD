@@ -1,0 +1,344 @@
+import random
+import time
+
+
+# Вспомогательные функции для работы с длинными числами
+# Число хранится в списке: индекс 0 - младший разряд, последний индекс - старший
+
+def str_to_num(s):
+    s = s.strip()
+    if not s:
+        return [0]
+    # убираем ведущие нули со строки, если это не просто "0"
+    s = s.lstrip('0')
+    if not s:
+        return [0]
+    return [int(ch) for ch in reversed(s)]
+
+
+def num_to_str(num):
+    if not num:
+        return "0"
+    return "".join(str(d) for d in reversed(num))
+
+
+def remove_leading_zeros(num):
+    # удаляем незначащие нули в старших разрядах (в конце массива)
+    while len(num) > 1 and num[-1] == 0:
+        num.pop()
+    if not num:
+        num.append(0)
+    return num
+
+
+def compare_nums(a, b):
+    # Сравнение двух больших чисел: 1 если a > b, -1 если a < b, 0 если равны
+    remove_leading_zeros(a)
+    remove_leading_zeros(b)
+    if len(a) > len(b):
+        return 1
+    if len(a) < len(b):
+        return -1
+    for i in range(len(a) - 1, -1, -1):
+        if a[i] > b[i]:
+            return 1
+        elif a[i] < b[i]:
+            return -1
+    return 0
+
+
+# Задание 1
+def add_column(a, b):
+    # Сложение двух чисел в столбик
+    res = []
+    carry = 0
+    max_len = max(len(a), len(b))
+
+    for i in range(max_len):
+        d1 = a[i] if i < len(a) else 0
+        d2 = b[i] if i < len(b) else 0
+        total = d1 + d2 + carry
+        res.append(total % 10)
+        carry = total // 10
+
+    if carry > 0:
+        res.append(carry)
+
+    return remove_leading_zeros(res)
+
+
+def sub_column(a, b):
+    # Вычитание в столбик
+    cmp = compare_nums(a, b)
+    if cmp == 0:
+        return [0], False  # False значит знак плюс
+
+    is_negative = False
+    if cmp < 0:
+        # Если первое меньше второго, меняем местами и запоминаем минус
+        a, b = b, a
+        is_negative = True
+
+    res = []
+    borrow = 0
+    for i in range(len(a)):
+        d1 = a[i]
+        d2 = b[i] if i < len(b) else 0
+        diff = d1 - d2 - borrow
+        if diff < 0:
+            diff += 10
+            borrow = 1
+        else:
+            borrow = 0
+        res.append(diff)
+
+    return remove_leading_zeros(res), is_negative
+
+# Задание 2
+def fast_add_binary(bin_str1, bin_str2):
+    max_len = max(len(bin_str1), len(bin_str2)) + 2
+    a = [int(x) for x in bin_str1.zfill(max_len)]
+    b = [int(x) for x in bin_str2.zfill(max_len)]
+
+    print("\n--- Задание 2: Ускоренное двоичное сложение ---")
+    print(" ".join(map(str, a)))
+    print(" ".join(map(str, b)))
+    print("-" * (max_len * 2))
+
+    while True:
+        inter_sum = [0] * max_len
+        carry = [0] * max_len
+
+        for k in range(max_len):
+            s = a[k] + b[k]
+            inter_sum[k] = 1 if s == 1 else 0
+
+            # Перенос влево (в старший разряд). k - 1, так как массив заполняется слева направо
+            if s == 2 and k > 0:
+                carry[k - 1] = 1
+
+        print(" ".join(map(str, inter_sum)))
+        print(" ".join(map(str, carry)))
+        print("-" * (max_len * 2))
+
+        if all(c == 0 for c in carry):
+            break
+
+        a = inter_sum
+        b = carry
+
+    # Убираем пробелы, затем ведущие нули
+    res_str = "".join(map(str, inter_sum)).replace(" ", "").lstrip('0')
+    return res_str if res_str else "0"
+
+# Задание 3
+def fast_add_decimal(dec_str1, dec_str2):
+    max_len = max(len(dec_str1), len(dec_str2)) + 2
+    a = [int(x) for x in dec_str1.zfill(max_len)]
+    b = [int(x) for x in dec_str2.zfill(max_len)]
+
+    print("\n--- Задание 3: Ускоренное десятичное сложение ---")
+    print(" ".join(map(str, a)))
+    print(" ".join(map(str, b)))
+    print("-" * (max_len * 2))
+
+    while True:
+        inter_sum = [0] * max_len
+        carry = [0] * max_len
+
+        for k in range(max_len):
+            s = a[k] + b[k]
+            inter_sum[k] = s % 10
+            if s >= 10 and k > 0:
+                carry[k - 1] = s // 10  # Перенос влево
+
+        print(" ".join(map(str, inter_sum)))
+        print(" ".join(map(str, carry)))
+        print("-" * (max_len * 2))
+
+        if all(c == 0 for c in carry):
+            break
+
+        a = inter_sum
+        b = carry
+
+    res_str = "".join(map(str, inter_sum)).replace(" ", "").lstrip('0')
+    return res_str if res_str else "0"
+
+
+# Задание 4
+def mul_column(a, b):
+    # Умножение двух больших чисел столбиком
+    remove_leading_zeros(a)
+    remove_leading_zeros(b)
+
+    if a == [0] or b == [0]:
+        return [0]
+
+    # В произведении цифр не больше, чем сумма длин исходных чисел
+    res = [0] * (len(a) + len(b))
+
+    for i in range(len(a)):
+        if a[i] == 0:
+            continue  # пропускаем умножение на ноль
+        carry = 0
+        for j in range(len(b)):
+            cur = res[i + j] + a[i] * b[j] + carry
+            res[i + j] = cur % 10
+            carry = cur // 10
+        res[i + len(b)] += carry
+
+    return remove_leading_zeros(res)
+
+
+# Задание 5
+def karatsuba(a, b):
+    # Умножение методом Карацубы
+    remove_leading_zeros(a)
+    remove_leading_zeros(b)
+
+    if a == [0] or b == [0]:
+        return [0]
+
+    # На маленьких числах
+    if len(a) <= 16 or len(b) <= 16:
+        return mul_column(a, b)
+
+    n = max(len(a), len(b))
+    if n % 2 != 0:
+        n += 1  # длину четной
+
+    # Дополняем нулями старшие разряды до одинаковой четной длины n
+    a_pad = a + [0] * (n - len(a))
+    b_pad = b + [0] * (n - len(b))
+
+    k = n // 2
+
+    # Разбиваем числа: A = a_high * 10^k + a_low
+    a_low = a_pad[:k]
+    a_high = a_pad[k:]
+    b_low = b_pad[:k]
+    b_high = b_pad[k:]
+
+    # 3 произведения по формуле Карацубы:
+    # p1 = a_high * b_high (это ac)
+    # p2 = a_low * b_low (это bd)
+    # p3 = (a_low + a_high) * (b_low + b_high)
+    p1 = karatsuba(a_high, b_high)
+    p2 = karatsuba(a_low, b_low)
+
+    sum_a = add_column(a_low, a_high)
+    sum_b = add_column(b_low, b_high)
+    p3 = karatsuba(sum_a, sum_b)
+
+    # Вычисляем средний член: p3 - p1 - p2
+    mid, _ = sub_column(p3, p1)
+    mid, _ = sub_column(mid, p2)
+
+    # Сборка ответа со сдвигами разрядов (умножение на 10^2k и 10^k)
+    # В нашем представлении умножение на 10^m - это приписывание m нулей в начало массива
+    term1 = [0] * (2 * k) + p1 if p1 != [0] else [0]
+    term2 = [0] * k + mid if mid != [0] else [0]
+
+    ans = add_column(term1, term2)
+    ans = add_column(ans, p2)
+
+    return remove_leading_zeros(ans)
+
+
+# Задание 6
+def div_by_2(a):
+    # Вспомогательное деление длинного числа на 2 для метода половинного деления
+    res = [0] * len(a)
+    rem = 0
+    for i in range(len(a) - 1, -1, -1):
+        cur = rem * 10 + a[i]
+        res[i] = cur // 2
+        rem = cur % 2
+    return remove_leading_zeros(res)
+
+
+def div_bisection(A, B):
+    # Деление методом половинного деления (решаем уравнение A - B*p = 0)
+    remove_leading_zeros(A)
+    remove_leading_zeros(B)
+
+    if B == [0]:
+        raise ValueError("деление на ноль!")
+
+    if compare_nums(A, B) < 0:
+        return [0], A[:]  # частное 0, остаток A
+
+    low = [0]
+    high = A[:]
+    quotient = [0]
+
+    # Бинарный поиск частного p на отрезке [0, A]
+    while compare_nums(low, high) <= 0:
+        mid = div_by_2(add_column(low, high))
+        bp = mul_column(B, mid)
+
+        cmp = compare_nums(bp, A)
+        if cmp == 0:
+            quotient = mid
+            break
+        elif cmp < 0:
+            # B * mid < A -> mid подходит, пробуем взять больше
+            quotient = mid
+            low = add_column(mid, [1])
+        else:
+            # B * mid > A -> взяли слишком много, уменьшаем правую границу
+            high, _ = sub_column(mid, [1])
+
+    # Остаток q = A - B * p
+    bp_final = mul_column(B, quotient)
+    remainder, _ = sub_column(A, bp_final)
+
+    return quotient, remainder
+
+
+# --- ТЕСТИРОВАНИЕ РТ №3 ---
+if __name__ == "__main__":
+    print("=== ТЕСТ ЗАДАНИЯ 1 ===")
+    n1 = str_to_num("99999999999999999999")
+    n2 = str_to_num("100000000000000000005")
+    s = add_column(n1, n2)
+    diff, neg = sub_column(n1, n2)
+    print("Число 1:", num_to_str(n1))
+    print("Число 2:", num_to_str(n2))
+    print("Сумма:", num_to_str(s))
+    print("Разность:", ("-" if neg else "") + num_to_str(diff))
+
+    # Тест заданий 2 и 3 (пример из методички с рис. 1)
+    res_bin = fast_add_binary("0100011100", "0101110111")
+    print("Итог (двоичное):", res_bin)
+
+    res_dec = fast_add_decimal("37656", "6567863")
+    print("Итог (десятичное):", res_dec)
+
+    print("\n=== ТЕСТ ЗАДАНИЙ 4 и 5 (Сравнение столбика и Карацубы) ===")
+    # Генерируем два больших числа по 600 цифр
+    big1 = [random.randint(0, 9) for _ in range(599)] + [random.randint(1, 9)]
+    big2 = [random.randint(0, 9) for _ in range(599)] + [random.randint(1, 9)]
+
+    t0 = time.perf_counter()
+    res_col = mul_column(big1, big2)
+    t_col = time.perf_counter() - t0
+
+    t0 = time.perf_counter()
+    res_kar = karatsuba(big1, big2)
+    t_kar = time.perf_counter() - t0
+
+    print(f"Результаты совпадают: {compare_nums(res_col, res_kar) == 0}")
+    print(f"Время умножения столбиком (600 цифр): {t_col:.5f} сек")
+    print(f"Время методом Карацубы (600 цифр):    {t_kar:.5f} сек")
+
+    print("\n=== ТЕСТ ЗАДАНИЯ 6 (Деление методом половинного деления) ===")
+    div_a = str_to_num("1234567890123456789012345")
+    div_b = str_to_num("9876543210")
+    q, r = div_bisection(div_a, div_b)
+    print(f"Делимое:  {num_to_str(div_a)}")
+    print(f"Делитель: {num_to_str(div_b)}")
+    print(f"Частное:  {num_to_str(q)}")
+    print(f"Остаток:  {num_to_str(r)}")
+
