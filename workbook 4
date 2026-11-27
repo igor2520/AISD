@@ -1,0 +1,333 @@
+import random
+import time
+
+
+# Собственная функция обмена элементов
+def my_swap(arr, i, j):
+    temp = arr[i]
+    arr[i] = arr[j]
+    arr[j] = temp
+
+
+# Задание 1
+def bubble_sort(arr):
+    n = len(arr)
+    if n <= 1:
+        return arr
+
+    right_bound = n - 1
+    while right_bound > 0:
+        last_swap = 0
+        for i in range(right_bound):
+            if arr[i] > arr[i + 1]:
+                arr[i], arr[i + 1] = arr[i + 1], arr[i]
+                last_swap = i
+        # Если обменов не было, last_swap останется 0 и цикл сразу завершится
+        right_bound = last_swap
+    return arr
+
+
+# Задание 2
+def cocktail_sort(arr):
+    n = len(arr)
+    if n <= 1:
+        return arr
+
+    left = 0
+    right = n - 1
+
+    while left < right:
+        last_swap = left
+        # Проход слева направо
+        for i in range(left, right):
+            if arr[i] > arr[i + 1]:
+                arr[i], arr[i + 1] = arr[i + 1], arr[i]
+                last_swap = i
+        right = last_swap
+
+        if left >= right:
+            break
+
+        last_swap = right
+        # Проход справа налево
+        for i in range(right, left, -1):
+            if arr[i - 1] > arr[i]:
+                arr[i - 1], arr[i] = arr[i], arr[i - 1]
+                last_swap = i
+        left = last_swap
+
+    return arr
+
+
+# Задание 3
+def insertion_sort(arr):
+    # Сортировка простыми вставками
+    n = len(arr)
+    for i in range(1, n):
+        key = arr[i]
+        j = i - 1
+        # Сдвигаем элементы вправо, пока не найдем место для key
+        while j >= 0 and arr[j] > key:
+            arr[j + 1] = arr[j]
+            j -= 1
+        arr[j + 1] = key
+    return arr
+
+
+# Задание 4
+def selection_sort(arr):
+    # Сортировка выбором
+    n = len(arr)
+    for i in range(n - 1):
+        min_idx = i
+        for j in range(i + 1, n):
+            if arr[j] < arr[min_idx]:
+                min_idx = j
+        # Обмен не нужен, если минимальный элемент уже на данной позиции
+        if min_idx != i:
+            arr[i], arr[min_idx] = arr[min_idx], arr[i]
+    return arr
+
+
+# Задание 5
+def shell_sort(arr):
+    # Сортировка Шелла (последовательность промежутков Шелла: d = N/2, d = d/2, ..., 1)
+    n = len(arr)
+    d = n // 2
+    while d > 0:
+        for i in range(d, n):
+            temp = arr[i]
+            j = i
+            while j >= d and arr[j - d] > temp:
+                arr[j] = arr[j - d]
+                j -= d
+            arr[j] = temp
+        d //= 2
+    return arr
+
+
+# Задание 6
+def gnome_sort(arr):
+    n = len(arr)
+    idx = 1  # Указатель на второй элемент массива
+    while idx < n:
+        if idx == 0 or arr[idx] >= arr[idx - 1]:
+            # Порядок правильный - шаг вперед
+            idx += 1
+        else:
+            # Нарушение порядка - обмен соседей и откат назад
+            arr[idx], arr[idx - 1] = arr[idx - 1], arr[idx]
+            idx -= 1
+    return arr
+
+
+def quick_sort_iterative(arr):
+    n = len(arr)
+    if n <= 1:
+        return arr
+
+    # В стеке храним границы подмассивов (low, high)
+    stack = [(0, n - 1)]
+
+    while stack:
+        low, high = stack.pop()
+        if low >= high:
+            continue
+
+        # Выбираем опорный элемент (медиана из трех: первый, средний, последний)
+        mid = (low + high) // 2
+        if arr[low] > arr[mid]:
+            arr[low], arr[mid] = arr[mid], arr[low]
+        if arr[low] > arr[high]:
+            arr[low], arr[high] = arr[high], arr[low]
+        if arr[mid] > arr[high]:
+            arr[mid], arr[high] = arr[high], arr[mid]
+        pivot = arr[mid]
+
+        # Разбиение Хоара
+        i = low
+        j = high
+        while i <= j:
+            while arr[i] < pivot:
+                i += 1
+            while arr[j] > pivot:
+                j -= 1
+            if i <= j:
+                arr[i], arr[j] = arr[j], arr[i]
+                i += 1
+                j -= 1
+
+        # Сначала кладем в стек больший кусок, а меньший сверху,
+        # чтобы глубина стека никогда не превышала log2(N)
+        left_size = j - low
+        right_size = high - i
+        if left_size > right_size:
+            if low < j:
+                stack.append((low, j))
+            if i < high:
+                stack.append((i, high))
+        else:
+            if i < high:
+                stack.append((i, high))
+            if low < j:
+                stack.append((low, j))
+
+    return arr
+
+
+# Задание 7
+def run_benchmarks():
+    print("\n=== ЗАДАНИЕ 7: Замеры времени выполнения сортировок ===")
+    small_size = 100
+    large_size = 1_000_000
+
+    small_base = [random.randint(0, 10000) for _ in range(small_size)]
+    large_base = [random.randint(0, 1000000) for _ in range(large_size)]
+
+    algorithms = [
+        ("Пузырьковая (Bubble)", bubble_sort, False),
+        ("Шейкерная (Cocktail)", cocktail_sort, False),
+        ("Вставками (Insertion)", insertion_sort, False),
+        ("Выбором (Selection)", selection_sort, False),
+        ("Шелла (Shell)", shell_sort, True),
+        ("Гномья (Gnome)", gnome_sort, False),
+        ("Быстрая", quick_sort_iterative, True),
+    ]
+
+    print(f"\n--- Маленький массив ({small_size} элементов) ---")
+    for name, func, _ in algorithms:
+        arr_copy = small_base[:]
+        t0 = time.perf_counter()
+        func(arr_copy)
+        dt = (time.perf_counter() - t0) * 1000  # в миллисекундах
+        assert arr_copy == sorted(small_base), f"Ошибка в {name}!"
+        print(f"{name:<35}: {dt:.4f} мс")
+
+    print(f"\n--- Большой массив ({large_size} элементов) ---")
+    for name, func, is_fast in algorithms:
+        if is_fast:
+            arr_copy = large_base[:]
+            t0 = time.perf_counter()
+            func(arr_copy)
+            dt = time.perf_counter() - t0
+            print(f"{name:<35}: {dt:.4f} сек (честный замер на 1 млн)")
+        else:
+            # Замеряем на 5 000 элементов и оцениваем время по квадратичной сложности O(N^2)
+            sample_n = 5000
+            arr_copy = large_base[:sample_n]
+            t0 = time.perf_counter()
+            func(arr_copy)
+            dt_sample = time.perf_counter() - t0
+            est_time = dt_sample * ((large_size / sample_n) ** 2)
+            print(f"{name:<35}: ~{est_time:.0f} сек (оценка O(N^2), на 5000 эл. = {dt_sample:.3f} сек)")
+
+
+# Задание 8
+def binary_insertion_sort(arr):
+    # Сортировка вставками с поиском позиции методом половинного деления (бинарным поиском)
+    n = len(arr)
+    for i in range(1, n):
+        key = arr[i]
+        # Ищем позицию для key в уже отсортированной части [0 .. i-1]
+        low = 0
+        high = i - 1
+        while low <= high:
+            mid = (low + high) // 2
+            if arr[mid] > key:
+                high = mid - 1
+            else:
+                low = mid + 1
+
+        # Сдвигаем элементы вправо, освобождая ячейку с индексом low
+        for j in range(i - 1, low - 1, -1):
+            arr[j + 1] = arr[j]
+        arr[low] = key
+    return arr
+
+
+
+if __name__ == "__main__":
+    print("==================================================")
+    print("     ДЕМОНСТРАЦИЯ РАБОТЫ АЛГОРИТМОВ (ЗАДАНИЯ 1-6)")
+    print("==================================================")
+    
+    demo_arr = [8, 3, 1, 9, 4, 2, 7, 5, 6, 0]
+    
+    print("\n[Задание 1] Пузырьковая сортировка:")
+    print("До:   ", demo_arr)
+    print("После:", bubble_sort(demo_arr[:]))
+    
+    print("\n[Задание 2] Шейкерная сортировка:")
+    print("До:   ", demo_arr)
+    print("После:", cocktail_sort(demo_arr[:]))
+    
+    print("\n[Задание 3] Сортировка вставками:")
+    print("До:   ", demo_arr)
+    print("После:", insertion_sort(demo_arr[:]))
+    
+    print("\n[Задание 4] Сортировка выбором:")
+    print("До:   ", demo_arr)
+    print("После:", selection_sort(demo_arr[:]))
+    
+    print("\n[Задание 5] Сортировка Шелла:")
+    print("До:   ", demo_arr)
+    print("После:", shell_sort(demo_arr[:]))
+    
+    print("\n[Задание 6] Гномья сортировка:")
+    print("До:   ", demo_arr)
+    print("После:", gnome_sort(demo_arr[:]))
+
+    print("\n==================================================")
+    print("     ПРОВЕРКА НА ГРАНИЧНЫХ СЛУЧАЯХ")
+    print("==================================================")
+    
+    edge_cases = [
+        [],                                 # Пустой массив
+        [42],                               # Один элемент
+        [2, 1],                             # Два элемента не по порядку
+        [1, 2],                             # Два элемента по порядку
+        [7, 7, 7, 7, 7, 7, 7],              # Все элементы одинаковые (убийца кривого QuickSort)
+        list(range(50)),                    # Уже отсортированный массив
+        list(range(50, 0, -1)),             # Обратно отсортированный массив
+        [-5, 0, 10, -5, 0, -100, 100, 0],   # Отрицательные числа, нули и дубликаты
+    ]
+    
+    all_funcs = [
+        bubble_sort, cocktail_sort, insertion_sort, 
+        selection_sort, shell_sort, gnome_sort, 
+        quick_sort_iterative, binary_insertion_sort
+    ]
+    
+    for f in all_funcs:
+        for case in edge_cases:
+            copy_case = case[:]
+            f(copy_case)
+            assert copy_case == sorted(case), f"Алгоритм {f.__name__} упал на {case}"
+    print("Все 8 алгоритмов успешно прошли все граничные тесты!")
+    
+    # ==========================================
+    # Запуск задания 7 (Замеры времени)
+    # ==========================================
+    run_benchmarks()
+    
+    # ==========================================
+    # Запуск задания 8 (Обычные vs Бинарные вставки)
+    # ==========================================
+    print("\n==================================================")
+    print("     ЗАДАНИЕ 8: Обычные вставки vs Бинарные вставки")
+    print("==================================================")
+    
+    test_arr = [random.randint(0, 100000) for _ in range(4000)]
+    
+    a1 = test_arr[:]
+    t0 = time.perf_counter()
+    insertion_sort(a1)
+    t_ins = time.perf_counter() - t0
+    
+    a2 = test_arr[:]
+    t0 = time.perf_counter()
+    binary_insertion_sort(a2)
+    t_bin = time.perf_counter() - t0
+    
+    print(f"Обычная сортировка вставками (4000 эл.):   {t_ins:.4f} сек")
+    print(f"Вставками с половинным делением (4000 эл.): {t_bin:.4f} сек")
